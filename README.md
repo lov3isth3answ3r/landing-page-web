@@ -59,7 +59,7 @@ const MEDIA_ITEMS = [
 1. **Open the page**: Simply open `index.html` in any modern web browser
 2. **Customize**: Edit the content in `index.html` to match your needs
 3. **Add your logo**: Replace `assets/LITA-logo.jpg` with your actual logo
-4. **Deploy**: Upload all files to your web hosting service
+4. **Deploy**: merge to `main`; GitHub Pages publishes it (see `docs/DEPLOY.md`)
 
 ## 🛠️ Customization
 

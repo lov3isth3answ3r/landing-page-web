@@ -1,3 +1,6 @@
+const FORMSPREE_ENDPOINT = 'https://formspree.io/f/mvzleqeb';
+const USE_FORMSPREE = false; // Toggle between formspree (true) and mailto fallback (false)
+
 // ─── Media config — add/remove items here ─────────────────────────────────
 const MEDIA_ITEMS = [
     { type: 'video', src: 'assets/LITA-video.mp4' },
@@ -6,7 +9,6 @@ const MEDIA_ITEMS = [
     { type: 'image', src: 'assets/xplore-beauty-cosmic-energy-breathtaking-d-render-where-hands-form-heart-shape-cradling-radiant-golden-blue-364432893.webp' },
 ];
 
-const FORMSPREE_ENDPOINT = 'https://formspree.io/f/mvzleqeb';
 const HEART_EMOJIS = ['❤️', '🧡', '💛', '💚', '🩵', '💙', '💜'];
 
 document.addEventListener('DOMContentLoaded', function () {
@@ -201,42 +203,54 @@ async function handleFormSubmit(e) {
     const email = document.getElementById('emailInput').value.trim();
     const successMsg = document.getElementById('successMessage');
     const btn = document.querySelector('.notify-btn');
+
     if (!email) return;
 
-    window.location.href = `mailto:hello@loveistheanswer.to?subject=Notify%20Me&body=Please%20notify%20me%20at%3A%20${encodeURIComponent(email)}`;
+    if (USE_FORMSPREE) {
+        clearMessage(successMsg);
+        btn.disabled = true;
+        btn.textContent = 'Sending…';
 
-    btn.disabled = true;
-    btn.textContent = 'Thanks!';
-    successMsg.innerHTML = 'You\'re on the list. We\'ll be in touch soon. <span class="love-heart">❤️</span>';
-    document.getElementById('emailInput').value = '';
+        try {
+            const res = await fetch(FORMSPREE_ENDPOINT, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json'
+                },
+                body: JSON.stringify({ email })
+            });
 
-        if (res.ok) {
-            document.getElementById('emailInput').value = '';
-            showMessage(successMsg, "You're on the list. We'll be in touch. ❤️", false);
-            btn.textContent = 'Thanks!';
-            setTimeout(() => {
-                btn.disabled = false;
-                btn.textContent = 'Notify Me';
-            }, 4000);
-        } else {
-            const data = await res.json().catch(() => ({}));
-            throw new Error(data?.errors?.[0]?.message || 'Submission failed');
+            if (res.ok) {
+                document.getElementById('emailInput').value = '';
+                showMessage(successMsg, "You're on the list. We'll be in touch. ❤️", false);
+                btn.textContent = 'Thanks!';
+                setTimeout(() => {
+                    btn.disabled = false;
+                    btn.textContent = 'Notify Me';
+                }, 4000);
+            } else {
+                const data = await res.json().catch(() => ({}));
+                throw new Error(data?.errors?.[0]?.message || 'Submission failed');
+            }
+        } catch {
+            showMessage(successMsg, 'Something went wrong — please try again.', true);
+            btn.disabled = false;
+            btn.textContent = 'Notify Me';
         }
-    } catch {
-        showMessage(successMsg, 'Something went wrong — please try again.', true);
-        btn.disabled = false;
-        btn.textContent = 'Notify Me';
+    } else {
+        window.location.href = `mailto:hello@loveistheanswer.to?subject=Notify%20Me&body=Please%20notify%20me%20at%3A%20${encodeURIComponent(email)}`;
+
+        btn.disabled = true;
+        btn.textContent = 'Thanks!';
+        successMsg.innerHTML = 'You\'re on the list. We\'ll be in touch soon. <span class="love-heart">❤️</span>';
+        document.getElementById('emailInput').value = '';
+
+        setTimeout(() => {
+            btn.disabled = false;
+            btn.textContent = 'Notify Me';
+        }, 4000);
     }
-}
-
-function showMessage(el, text, isError) {
-    el.textContent = text;
-    el.className = 'success-message is-visible' + (isError ? ' is-error' : '');
-}
-
-function clearMessage(el) {
-    el.textContent = '';
-    el.className = 'success-message';
 }
 
 // ─── Floating Hearts Background ─────────────────────────────────────────────
@@ -300,6 +314,18 @@ function initializeParallax() {
     document.addEventListener('mouseleave', function () {
         container.style.transform = '';
     });
+}
+
+// ─── Message Utilities ──────────────────────────────────────────────────────
+
+function showMessage(el, text, isError) {
+    el.textContent = text;
+    el.className = 'success-message is-visible' + (isError ? ' is-error' : '');
+}
+
+function clearMessage(el) {
+    el.textContent = '';
+    el.className = 'success-message';
 }
 
 // ─── Analytics stub ─────────────────────────────────────────────────────────

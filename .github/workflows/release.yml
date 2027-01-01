@@ -2,10 +2,9 @@ name: Build · Package · Release
 
 on:
   push:
-    branches: [develop]
+    branches: [main]
     tags: ['v*.*.*']
   pull_request:
-    branches: [develop]
 
 jobs:
   # ── 1. Build: validate the static site ──────────────────────────────────
@@ -47,6 +46,9 @@ jobs:
             exit 1
           fi
           echo "✅ No double-extension files"
+
+      - name: JavaScript has no syntax errors
+        run: node --check js/main.js
 
   # ── 2. Package: zip the deployable site ─────────────────────────────────
   package:

@@ -6,8 +6,9 @@ Single source of truth for this project. Update this file whenever decisions cha
 
 ## Project Overview
 
-**Brand:** Love Is The Answer (LITA) — #LoveIsThenAnswer
+**Brand:** Love Is The Answer (LITA) — #LoveIsTheAnswer
 **Tagline:** Turning L❤️VE into Action. Peace • Unity • Respect • Nature
+**Live URL:** https://loveistheanswer.to (not live until the steps in `docs/DEPLOY.md` are done)
 **Goal:** "Coming soon" landing page that collects interest and directs visitors to social channels before the full site launches.
 **Stack:** Pure static HTML/CSS/JS — no framework, no build tooling, intentionally minimal.
 **Deploy:** Caddy on our VPS (SOUL), by hand from `main`. No build step needed. See `docs/DEPLOY.md`.
@@ -30,6 +31,8 @@ landing-page-web/
 ├── .github/
 │   └── workflows/
 │       └── release.yml ← CI: build → package → GitHub Release
+├── deploy/             ← Caddy site file for SOUL
+├── docs/DEPLOY.md      ← setup, deploy, roll back
 ├── README.md
 └── CLAUDE.md           ← this file
 ```
@@ -45,6 +48,7 @@ landing-page-web/
 | Sub-tagline | Peace • Unity • Respect • Nature |
 | CTA phrase | Join the global L❤️VEvolution |
 | Instagram | @LOVEistheANSW3R |
+| TikTok | @LOVEistheANSW3R |
 | Email | hello@loveistheanswer.to |
 | Footer copyright | © 2026 NUNIVERSE.NET |
 
@@ -52,7 +56,7 @@ landing-page-web/
 
 ## Architecture Decisions
 
-- **No framework.** Vanilla HTML/CSS/JS only. The page is one screen, one video, one form — no React needed.
+- **No framework.** Vanilla HTML/CSS/JS only. The page is one screen, a media slideshow and a form — no React needed.
 - **No build tools.** No webpack, vite, npm scripts. Edit and deploy directly.
 - **Single HTML file.** `index.html` is the only entry point. Never add secondary HTML files without removing old ones.
 - **CSS custom properties** in `:root` for all brand colors. Never hardcode colors outside of `:root`.
@@ -62,23 +66,24 @@ landing-page-web/
 
 ## Email Form
 
-**Service:** Formspree (free tier — 50 submissions/month)
+**Today:** the form opens the visitor's mail app, addressed to `hello@loveistheanswer.to`.
 
-### To activate (one-time setup):
-1. Go to [formspree.io](https://formspree.io) and sign up for a free account
-2. Create a new form, set the destination email to `hello@loveistheanswer.to`
-3. Copy the form ID (looks like `xpzgkwqr`)
-4. Open `js/main.js` and replace `YOUR_FORM_ID` on line 2:
-   ```js
-   const FORMSPREE_ENDPOINT = 'https://formspree.io/f/YOUR_FORM_ID';
-   ```
-5. Deploy — submissions will arrive at your inbox immediately
+**To use Formspree instead** (free tier, 50 submissions a month): set `USE_FORMSPREE = true` at the top of `js/main.js`. The form ID is already in `FORMSPREE_ENDPOINT`. Send a test submission before you deploy.
 
-The form submits via `fetch()` (no page reload). Success and error states are shown in `#successMessage` without any alerts.
+Success and error states show in `#successMessage`, without any alerts.
 
 ---
 
 ## Audit History
+
+### 2026-05-16 — Animation, Slideshow & CI Session
+
+- Wrapped every `❤️` in `.love-heart` spans; JS cycles rainbow emojis (❤️🧡💛💚🩵💙💜) at 400ms with CSS pulse/glow keyframe
+- Replaced single `<video>` with a configurable `MEDIA_ITEMS` slideshow — cross-fade, dot nav, prev/next arrows; videos advance on `ended`, images after 6s
+- Added floating hearts background: CSS-animated emoji particles continuously drift upward behind the card
+- Added typewriter reveal on "Peace • Unity • Respect • Nature" sub-tagline
+- Added mouse-parallax 3D tilt on main container (desktop/hover-capable only)
+- Added three-stage GitHub Actions CI: build validation → zip package artifact → GitHub Release on `v*.*.*` tag
 
 ### 2026-05-02 — Project Restart Audit
 
@@ -109,34 +114,39 @@ Issues found and fixed:
 
 ---
 
-## GitFlow & CI/CD
+## Git & CI
 
-**Branch rules:**
-- `main` — stable/production only. Never push features directly here.
-- `develop` — integration branch. All features merge here first.
-- `feature/*` — branch from `develop`, merge back to `develop`.
-- To release: merge `develop` → `main`, then tag `vX.Y.Z`.
+- `main` is the only long-lived branch. Work on a short branch and merge it with a PR.
+- `.github/workflows/release.yml`:
+  - **Build**: on every push to `main` and every PR. Checks that the required files exist, that there is one HTML file, and that `js/main.js` has no syntax errors.
+  - **Package**: zips the site into `lita-site.zip`, kept for 30 days.
+  - **Release**: on a `v*.*.*` tag, publishes a GitHub Release with the zip.
 
-**Release workflow** (`.github/workflows/release.yml`):
-- **Build** — runs on every push to `develop` and every PR targeting `develop`. Validates required files, enforces the one-HTML-file rule, rejects double-extension artifacts.
-- **Package** — zips `index.html`, `css/`, `js/`, `assets/`, `README.md` into `lita-site.zip` and uploads it as a CI artifact (30-day retention).
-- **Release** — triggers only on `v*.*.*` tags pushed to `main`. Creates a GitHub Release and attaches the zip.
+CI does not deploy. That is a separate step, see `docs/DEPLOY.md`.
 
-**To cut a release:**
-```bash
-git checkout main && git merge develop
-git tag v1.0.0
-git push origin main --tags
-```
+---
+
+## Gotchas
+
+- **Slides overlap on purpose.** They share one grid cell (`grid-area: 1/1`) and only `.active` is visible. Don't switch to `position: absolute` without fixing the container height.
+- **iOS autoplay** needs `muted`, `playsinline` and `autoplay`, and still fails on some versions. `addPlayButton()` is the fallback.
+- **A second HTML file fails CI.** Change that check in `release.yml` before you add pages.
+
+---
+
+## Ideas
+
+- More pages, such as `/war` and `/peace`. Decide on the one-HTML-file rule first.
+- More "L❤️VE is the Answer from around the world" clips in the slideshow.
 
 ---
 
 ## What "Done" Looks Like
 
-- [x] Video plays automatically (muted/loop) on all major browsers including iOS Safari
-- [x] Email form submits and shows confirmation without page reload
+- [ ] Slideshow plays automatically (muted) on all major browsers, iOS Safari included
+- [ ] Email form reaches an inbox that exists
 - [x] Page is fully responsive: 375px → 1440px
 - [x] All brand copy matches the canonical values table above
 - [x] No unstyled elements, no orphaned CSS, no stale files
-- [x] Social links open correct profiles in new tabs
-- [ ] **Formspree form ID wired in** — replace `YOUR_FORM_ID` in `js/main.js` (see Email Form section above)
+- [ ] Social links open correct profiles in new tabs
+- [ ] Live on https://loveistheanswer.to

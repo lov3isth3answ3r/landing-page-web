@@ -1,22 +1,29 @@
 # Love Is The Answer (LITA) - Coming Soon Landing Page
 
+**Live:** https://loveistheanswer.to
+
 A modern, responsive "coming soon" landing page for the Love Is The Answer brand.
 
 ## 📁 Project Structure
 
 ```
 landing-page-web/
-├── index.html          # Main HTML file (single entry point)
+├── index.html               # Main HTML file (single entry point)
 ├── css/
-│   └── styles.css      # All styles — no preprocessor
+│   └── styles.css           # All styles — no preprocessor
 ├── js/
-│   └── main.js         # Vanilla JS: slideshow, animations, form handler
+│   └── main.js              # Vanilla JS: slideshow, animations, form handler
 ├── assets/
-│   ├── LITA-logo.svg          # Brand logo
-│   ├── LITA-video.mp4         # Hero video
-│   └── *.webp                 # Slideshow images
-├── CLAUDE.md           # Project source of truth
-└── README.md           # This file
+│   ├── LITA-logo.svg        # Brand logo (SVG)
+│   ├── LITA-video.mp4       # Hero video (slide 1)
+│   └── *.webp               # Slideshow images
+├── .github/
+│   └── workflows/
+│       └── release.yml      # CI: build → package → GitHub Release
+├── deploy/                  # Caddy site file
+├── docs/DEPLOY.md           # Setup, deploy, roll back
+├── CLAUDE.md                # Project source of truth
+└── README.md                # This file
 ```
 
 ## ✨ Features
@@ -24,7 +31,7 @@ landing-page-web/
 - **Responsive Design**: Works on all devices (375px → 1440px)
 - **Modern CSS**: Grid, Flexbox, custom properties, CSS animations
 - **Email Notification**: Form with mailto fallback; `#successMessage` ready for API integration
-- **Social Media Links**: Instagram + email, extensible
+- **Social Media Links**: Instagram, TikTok and email
 - **Accessible**: ARIA labels, semantic HTML, keyboard navigation
 - **Performance**: Zero external dependencies, no CDN, no build step
 - **Animated**: Smooth transitions, rainbow hearts, floating particles, typewriter, parallax
@@ -47,18 +54,19 @@ const MEDIA_ITEMS = [
 
 ## 🎨 Design Highlights
 
-- Beautiful gradient backgrounds
-- Glass-morphism effects
-- Smooth animations and transitions
-- Custom logo with animated sparkles
-- Mobile-first responsive approach
-- Professional typography with fluid sizing
+- Dark gradient background with floating rainbow heart particles
+- Rainbow-cycling pulsing hearts on every L❤️VE mention
+- Configurable media slideshow (video + images) with cross-fade
+- Typewriter reveal on the sub-tagline
+- Mouse-parallax 3D tilt on the main card (desktop only)
+- Glassmorphism form + social links
+- Mobile-first, fluid typography (375px → 1440px)
 
 ## 🚀 Getting Started
 
-1. **Open the page**: Simply open `index.html` in any modern web browser
-2. **Customize**: Edit the content in `index.html` to match your needs
-3. **Add your logo**: Replace `assets/LITA-logo.jpg` with your actual logo
+1. **Open the page**: Open `index.html` in any modern browser — no build step
+2. **Customize copy**: Edit `index.html` for brand text, social URLs, email address
+3. **Add media**: Drop files into `assets/` and update `MEDIA_ITEMS` in `js/main.js`
 4. **Deploy**: publish `main` to our VPS (see `docs/DEPLOY.md`)
 
 ## 🛠️ Customization
@@ -81,7 +89,7 @@ Update the social media URLs in `index.html`:
 ```
 
 ### Email Integration
-Replace the simulated form submission in `js/main.js` with your actual API endpoint or email service (e.g., Mailchimp, SendGrid, etc.)
+Set `USE_FORMSPREE` at the top of `js/main.js`: `true` sends to Formspree, `false` opens the visitor's mail app.
 
 ## 📱 Browser Support
 
@@ -90,6 +98,23 @@ Replace the simulated form submission in `js/main.js` with your actual API endpo
 - Safari (latest)
 - Edge (latest)
 - Mobile browsers (iOS Safari, Chrome Mobile)
+
+## ⚙️ CI/CD
+
+GitHub Actions (`.github/workflows/release.yml`) runs automatically:
+
+| Job | Trigger | What it does |
+|-----|---------|--------------|
+| **Build** | push to `main`, any PR | Validates required files, one-HTML-file rule, no stale artifacts, JavaScript syntax |
+| **Package** | after build passes | Creates `lita-site.zip` as a downloadable artifact (30-day retention) |
+| **Release** | `v*.*.*` tag on `main` | Publishes a GitHub Release with the zip attached |
+
+**To cut a release:**
+```bash
+git fetch origin
+git tag v1.0.0 origin/main
+git push origin v1.0.0
+```
 
 ## 📄 License
 

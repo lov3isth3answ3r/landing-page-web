@@ -1,46 +1,50 @@
 # Deploying loveistheanswer.to
 
+The page is static files served by Caddy on our VPS, SOUL. Caddy gets and renews the HTTPS certificate by itself.
+
+This repo is public: keep the server's IP address, SSH port and keys out of it. The commands below use `soul`, an entry in your own `~/.ssh/config`.
+
 ## Where things stand (checked Dec 14 2026)
 
-- The old Namecheap shared hosting for loveistheanswer.to was cancelled on Apr 14 2026.
-- The domain still points at the old shared host (198.54.115.175), which serves a
-  certificate for another name, so browsers show a TLS warning.
-- Mail for the domain runs on Namecheap Private Email (MX `mx1/mx2.privateemail.com`).
-  **Do not touch the MX, SPF, DKIM or DMARC records** when changing DNS.
-- `hello@loveistheanswer.to` (the site's contact link) bounces: the mailbox does not exist.
-  Create it (or an alias to `love@`) in Private Email, or change the link.
+- The old Namecheap shared hosting was cancelled on Apr 14 2026. The domain still points at it, so browsers show a certificate warning.
+- Mail for the domain runs on Namecheap Private Email. **Do not touch the MX, SPF, DKIM or DMARC records** when changing DNS.
+- `hello@loveistheanswer.to`, the site's contact link, bounces: the mailbox does not exist. Create it, or an alias to `love@`, in Private Email, or change the link.
 
-## Hosting: GitHub Pages
+## Set up once
 
-The repo is public, so GitHub Pages hosts it free, with an automatic
-Let's Encrypt certificate. `.github/workflows/pages.yml` publishes
-`index.html`, `css/`, `js/` and `assets/` on every push to `main`.
-Only the site files are published, not the docs or CI files.
+1. On SOUL, make the site folder, owned by the user you deploy as:
 
-Self-hosted alternative: serve the same files with Caddy on the nu cloud VPS
-(Caddy gets the certificate automatically). Same DNS idea, pointed at the VPS IP.
+   ```bash
+   sudo install -d -o "$USER" /srv/www/loveistheanswer.to /srv/www/loveistheanswer.to/releases
+   ```
 
-## Going live
+2. Deploy the page (next section), so there is something to serve.
+3. Copy `deploy/loveistheanswer.to.caddy` to `/etc/caddy/sites/` on SOUL. `/etc/caddy/Caddyfile` must contain `import /etc/caddy/sites/*.caddy`.
+4. At Namecheap (Domain List > loveistheanswer.to > Advanced DNS), remove the `@` and `www` records that point to the old host, then add an A record for each with SOUL's IPv4 address. Add AAAA records only if SOUL answers on IPv6.
+5. Once DNS has changed, load the site:
 
-1. **Repo settings**: Settings > Pages > Build and deployment > Source: **GitHub Actions**.
-2. **Custom domain**: Settings > Pages > Custom domain: `loveistheanswer.to`.
-3. **Verify the domain** (stops anyone else claiming it on Pages):
-   GitHub account or org settings > Pages > Add a domain, then add the TXT record it shows.
-4. **DNS at Namecheap** (Domain List > loveistheanswer.to > Advanced DNS).
-   Remove the old `@` and `www` records that point to 198.54.115.175, then add:
+   ```bash
+   sudo caddy validate --config /etc/caddy/Caddyfile && sudo systemctl reload caddy
+   ```
 
-   | Type  | Host | Value                       |
-   |-------|------|-----------------------------|
-   | A     | @    | 185.199.108.153             |
-   | A     | @    | 185.199.109.153             |
-   | A     | @    | 185.199.110.153             |
-   | A     | @    | 185.199.111.153             |
-   | AAAA  | @    | 2606:50c0:8000::153         |
-   | AAAA  | @    | 2606:50c0:8001::153         |
-   | AAAA  | @    | 2606:50c0:8002::153         |
-   | AAAA  | @    | 2606:50c0:8003::153         |
-   | CNAME | www  | lov3isth3answ3r.github.io.  |
+6. Check that `https://loveistheanswer.to` loads without a warning and that `www` redirects to it.
 
-5. Once GitHub shows the DNS check as passed, tick **Enforce HTTPS**.
-6. Check: `https://loveistheanswer.to` and `https://www.loveistheanswer.to`
-   load with no certificate warning.
+## Deploy
+
+From PowerShell 7.4 or later, in this repo. It publishes what is on `main`, not your working copy:
+
+```powershell
+git fetch origin
+$id = Get-Date -Format yyyyMMdd-HHmmss
+git archive origin/main index.html css js assets |
+    ssh soul "set -e; cd /srv/www/loveistheanswer.to; mkdir releases/$id; tar -x -C releases/$id; test -f releases/$id/index.html; ln -sfn releases/$id next; mv -Tf next current"
+```
+
+The new version goes live in one step, and only if the upload worked.
+
+## Roll back
+
+```bash
+ssh soul "cd /srv/www/loveistheanswer.to && ls releases"
+ssh soul "cd /srv/www/loveistheanswer.to && ln -sfn releases/<older one> next && mv -Tf next current"
+```

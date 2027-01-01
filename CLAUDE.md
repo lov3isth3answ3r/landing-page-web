@@ -10,7 +10,7 @@ Single source of truth for this project. Update this file whenever decisions cha
 **Tagline:** Turning L❤️VE into Action. Peace • Unity • Respect • Nature
 **Goal:** "Coming soon" landing page that collects interest and directs visitors to social channels before the full site launches.
 **Stack:** Pure static HTML/CSS/JS — no framework, no build tooling, intentionally minimal.
-**Deploy:** GitHub Pages, published by `.github/workflows/pages.yml` on every push to `main`. No build step needed. See `docs/DEPLOY.md`.
+**Deploy:** Caddy on our VPS (SOUL), by hand from `main`. No build step needed. See `docs/DEPLOY.md`.
 
 ---
 
